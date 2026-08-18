@@ -1,6 +1,6 @@
 # 3D Matrix Code — rebuilt for Apple Silicon
 
-[![Build](https://github.com/dimitrimckay/matrix/actions/workflows/build.yml/badge.svg)](https://github.com/dimitrimckay/matrix/actions/workflows/build.yml)
+[![Build](https://github.com/dimitrimckay/matrix/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dimitrimckay/matrix/actions/workflows/build.yml?query=branch%3Amain)
 
 A ground-up Swift + Metal rebuild of **3D Matrix Code v1.1.1** by Robert Bennett
 (Useless Creations, 2008), so it runs on current Macs and current macOS.
