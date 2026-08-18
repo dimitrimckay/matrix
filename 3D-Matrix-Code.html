@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D Matrix Code</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;
+    font:13px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  canvas{display:block;width:100vw;height:100vh;background:#000;}
+  #ui{position:fixed;top:0;right:0;height:100%;width:302px;background:rgba(4,10,5,.93);
+    border-left:1px solid rgba(0,255,120,.22);color:#9dffc4;overflow-y:auto;
+    transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+    z-index:10;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+  #ui.open{transform:translateX(0);}
+  #ui h1{font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin:0;
+    padding:16px 18px 14px;color:#00ff87;border-bottom:1px solid rgba(0,255,120,.16);font-weight:600;}
+  #ui h1 span{display:block;font-size:10px;letter-spacing:.06em;text-transform:none;
+    color:#4e8f68;margin-top:4px;font-weight:400;}
+  .grp{padding:12px 18px 4px;}
+  .grp>h2{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:#4e8f68;
+    margin:6px 0 10px;font-weight:600;}
+  .row{margin-bottom:13px;}
+  .row label{display:flex;justify-content:space-between;align-items:baseline;
+    margin-bottom:5px;font-size:11.5px;color:#8fe6b4;gap:8px;}
+  .row label b{color:#00ff87;font-weight:500;font-variant-numeric:tabular-nums;font-size:11px;}
+  input[type=range]{width:100%;height:3px;-webkit-appearance:none;appearance:none;
+    background:rgba(0,255,120,.2);border-radius:2px;outline:none;margin:3px 0;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:13px;height:13px;border-radius:50%;background:#00ff87;cursor:pointer;
+    box-shadow:0 0 7px rgba(0,255,135,.75);}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border:none;border-radius:50%;
+    background:#00ff87;cursor:pointer;}
+  .chk{display:flex;align-items:center;gap:9px;margin-bottom:11px;cursor:pointer;font-size:11.5px;color:#8fe6b4;}
+  .chk input{-webkit-appearance:none;appearance:none;width:15px;height:15px;flex:0 0 15px;
+    border:1px solid rgba(0,255,120,.45);border-radius:3px;background:transparent;cursor:pointer;position:relative;margin:0;}
+  .chk input:checked{background:#00ff87;border-color:#00ff87;}
+  .chk input:checked::after{content:"";position:absolute;left:4.5px;top:1px;width:3px;height:8px;
+    border:solid #041006;border-width:0 2px 2px 0;transform:rotate(42deg);}
+  .col{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;font-size:11.5px;color:#8fe6b4;}
+  .col input[type=color]{-webkit-appearance:none;appearance:none;width:46px;height:24px;padding:0;
+    border:1px solid rgba(0,255,120,.35);border-radius:4px;background:transparent;cursor:pointer;}
+  .col input[type=color]::-webkit-color-swatch-wrapper{padding:2px;}
+  .col input[type=color]::-webkit-color-swatch{border:none;border-radius:2px;}
+  button.act{width:100%;padding:9px;margin-top:5px;background:rgba(0,255,120,.09);
+    border:1px solid rgba(0,255,120,.32);color:#00ff87;border-radius:5px;cursor:pointer;
+    font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-family:inherit;font-weight:500;}
+  button.act:hover{background:rgba(0,255,120,.2);}
+  .ftr{padding:14px 18px 26px;color:#3e7052;font-size:10.5px;line-height:1.7;
+    border-top:1px solid rgba(0,255,120,.13);margin-top:10px;}
+  kbd{background:rgba(0,255,120,.13);border:1px solid rgba(0,255,120,.3);border-radius:3px;
+    padding:1px 5px;font:10px ui-monospace,Menlo,monospace;color:#7fdca6;}
+  #hint{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);color:#2f6b48;
+    font-size:11.5px;letter-spacing:.09em;z-index:9;pointer-events:none;
+    transition:opacity .7s;text-align:center;}
+  #hint.hide{opacity:0;}
+  #tab{position:fixed;top:14px;right:14px;z-index:11;width:36px;height:36px;border-radius:8px;
+    background:rgba(4,20,10,.55);border:1px solid rgba(0,255,120,.28);color:#00ff87;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:opacity .6s,background .2s;padding:0;}
+  #tab:hover{background:rgba(0,255,120,.18);}
+  #tab.hide{opacity:0;pointer-events:none;}
+  #tab svg{width:17px;height:17px;}
+  #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    color:#ff6b6b;background:#000;padding:40px;text-align:center;font-size:15px;line-height:1.7;z-index:20;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<button id="tab" title="Settings (S)">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+</button>
+
+<div id="hint">CLICK FOR FULLSCREEN &nbsp;·&nbsp; PRESS S FOR SETTINGS</div>
+
+<div id="ui">
+  <h1>3D Matrix Code<span>Rebuilt on WebGL2 — after Robert Bennett, 2008</span></h1>
+
+  <div class="grp">
+    <h2>Code</h2>
+    <div class="row"><label>Glyph Size<b id="v_glyph"></b></label><input type="range" id="glyph" min="0.5" max="2.6" step="0.05"></div>
+    <div class="row"><label>Line Density<b id="v_dens"></b></label><input type="range" id="dens" min="120" max="3600" step="20"></div>
+    <div class="row"><label>Trail Length<b id="v_trail"></b></label><input type="range" id="trail" min="8" max="48" step="1"></div>
+    <div class="row"><label>Fall Speed<b id="v_fall"></b></label><input type="range" id="fall" min="0" max="60" step="0.5"></div>
+    <div class="row"><label>Glyph Cycle Rate<b id="v_cyc"></b></label><input type="range" id="cyc" min="0" max="14" step="0.25"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Camera &amp; Motion</h2>
+    <label class="chk"><input type="checkbox" id="rot"><span>3D Code Rotations</span></label>
+    <div class="row"><label>Rotation Amount<b id="v_rota"></b></label><input type="range" id="rota" min="0" max="1" step="0.02"></div>
+    <label class="chk"><input type="checkbox" id="sway"><span>Sideways Movement</span></label>
+    <label class="chk"><input type="checkbox" id="fwd"><span>Move Forward / Back</span></label>
+    <label class="chk"><input type="checkbox" id="rnd"><span>Random Forward / Back Movement</span></label>
+    <div class="row"><label>Forward / Back Speed<b id="v_fwds"></b></label><input type="range" id="fwds" min="-40" max="40" step="0.5"></div>
+    <div class="row"><label>Field of View<b id="v_fov"></b></label><input type="range" id="fov" min="35" max="100" step="1"></div>
+    <label class="chk"><input type="checkbox" id="bt"><span>Bullet Time</span></label>
+    <div class="row"><label>Bullet Time Interval<b id="v_btf"></b></label><input type="range" id="btf" min="20" max="240" step="5"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Colour</h2>
+    <div class="col"><span>Main Code Colour</span><input type="color" id="ccode"></div>
+    <div class="col"><span>Highlight Colour</span><input type="color" id="chead"></div>
+    <div class="col"><span>Background Colour</span><input type="color" id="cbg"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Depth &amp; Glow</h2>
+    <div class="row"><label>Fog Distance<b id="v_fog"></b></label><input type="range" id="fog" min="30" max="240" step="2"></div>
+    <div class="row"><label>Bloom<b id="v_bloom"></b></label><input type="range" id="bloom" min="0" max="1.6" step="0.02"></div>
+    <div class="row"><label>Brightness<b id="v_exp"></b></label><input type="range" id="exp" min="0.3" max="2.5" step="0.05"></div>
+    <button class="act" id="reset">Restore Default Settings</button>
+  </div>
+
+  <div class="ftr">
+    <kbd>S</kbd> settings &nbsp; <kbd>F</kbd> fullscreen &nbsp; <kbd>H</kbd> hide UI<br>
+    <span id="stat"></span>
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script>
+"use strict";
+(function(){
+
+/* ------------------------------------------------------------------ *
+ *  3D Matrix Code — WebGL2 recreation
+ *  Faithful to the 2008 Useless Creations screensaver by Robert Bennett,
+ *  rebuilt with a programmable pipeline: Retina glyph atlas, instanced
+ *  billboards, additive blending, depth fog and a separable bloom pass.
+ * ------------------------------------------------------------------ */
+
+const cv  = document.getElementById('c');
+const errBox = document.getElementById('err');
+
+function fatal(msg){
+  errBox.style.display = 'flex';
+  errBox.textContent = msg;
+  cv.style.display = 'none';
+}
+
+const gl = cv.getContext('webgl2', {
+  alpha:false, antialias:false, depth:false, stencil:false,
+  powerPreference:'high-performance', preserveDrawingBuffer:false
+});
+if(!gl){ fatal('WebGL2 is not available in this browser. Try Safari 15+, Chrome, Firefox or Edge.'); return; }
+
+/* ================================================================== *
+ *  SETTINGS  — names mirror the original screensaver's options
+ * ================================================================== */
+const DEFAULTS = {
+  glyphSize : 1.0,
+  density   : 1900,
+  trail     : 28,
+  fallSpeed : 20,
+  cycleRate : 5.5,
+  rotations : true,
+  rotAmount : 0.18,
+  sway      : true,
+  moveFwd   : true,
+  randomFwd : true,
+  fwdSpeed  : 13,
+  fov       : 62,
+  codeColor : '#22ff5e',
+  headColor : '#d8ffe4',
+  bgColor   : '#000000',
+  fogDist   : 130,
+  bloom     : 0.72,
+  exposure  : 1.2,
+  bulletTime: true,
+  bulletFreq: 75
+};
+let S = Object.assign({}, DEFAULTS);
+
+/* ================================================================== *
+ *  GLYPH ATLAS
+ *  Half-width katakana (mirrored, as in the films) + digits + symbols,
+ *  rendered from a system font at high resolution so it stays crisp on
+ *  Retina displays — the thing the original's baked 2008 texture could
+ *  not do.
+ * ================================================================== */
+const KATAKANA = [];
+for(let cp = 0xFF66; cp <= 0xFF9D; cp++) KATAKANA.push(String.fromCharCode(cp));
+// Digits are deliberately absent — katakana and punctuation only.
+// To put them back: KATAKANA.concat('0123456789'.split(''), SYMBOLS)
+const SYMBOLS = ['=','*','+','-',':','.','"','<','>','|','_','¦','・','⺀'];
+const GLYPHS  = KATAKANA.concat(SYMBOLS);
+
+const ATLAS_COLS = 10;
+const ATLAS_ROWS = Math.ceil(GLYPHS.length / ATLAS_COLS);
+const CELL = 96;
+
+function buildAtlas(){
+  const cn = document.createElement('canvas');
+  cn.width  = ATLAS_COLS * CELL;
+  cn.height = ATLAS_ROWS * CELL;
+  const x = cn.getContext('2d');
+  x.clearRect(0,0,cn.width,cn.height);
+  x.fillStyle = '#fff';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  const stack = '"Hiragino Kaku Gothic ProN","Hiragino Kaku Gothic Pro","Osaka",'
+              + '"Noto Sans CJK JP","Noto Sans JP","MS Gothic","Yu Gothic",'
+              + '"Apple SD Gothic Neo",monospace';
+  x.font = '600 ' + Math.round(CELL*0.74) + 'px ' + stack;
+
+  for(let i=0;i<GLYPHS.length;i++){
+    const col = i % ATLAS_COLS, row = (i / ATLAS_COLS) | 0;
+    const cx = col*CELL + CELL/2, cy = row*CELL + CELL/2;
+    x.save();
+    x.translate(cx, cy);
+    // Katakana appear mirrored in the films; digits and symbols read normally.
+    if(i < KATAKANA.length) x.scale(-1, 1);
+    x.fillText(GLYPHS[i], 0, 0);
+    x.restore();
+  }
+  return cn;
+}
+
+const atlasCanvas = buildAtlas();
+const atlasTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+gl.generateMipmap(gl.TEXTURE_2D);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const maxAniso = (function(){
+  const e = gl.getExtension('EXT_texture_filter_anisotropic');
+  if(!e) return null;
+  const m = gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+  gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, m));
+  return m;
+})();
+
+/* ================================================================== *
+ *  SHADER HELPERS
+ * ================================================================== */
+function sh(type, src){
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
+    const log = gl.getShaderInfoLog(s);
+    console.error('Shader compile failed:\n' + log + '\n---\n' + src);
+    fatal('Shader compile failed: ' + log);
+    throw new Error(log);
+  }
+  return s;
+}
+function prog(vsrc, fsrc){
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vsrc));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fsrc));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p, gl.LINK_STATUS)){
+    const log = gl.getProgramInfoLog(p);
+    console.error('Link failed: ' + log);
+    fatal('Shader link failed: ' + log);
+    throw new Error(log);
+  }
+  return p;
+}
+function uniforms(p, names){
+  const o = {};
+  for(const n of names) o[n] = gl.getUniformLocation(p, n);
+  return o;
+}
+
+/* ================================================================== *
+ *  MAIN GLYPH PROGRAM
+ * ================================================================== */
+const VS = `#version 300 es
+precision highp float;
+precision highp int;
+
+in vec2 aCorner;   // quad corner, -0.5 .. 0.5
+in vec2 aInst;     // x = stream id, y = slot index within the stream
+
+uniform sampler2D uStream;   // per-stream state, 2 rows
+uniform mat4  uProj;
+uniform mat4  uView;         // includes the world rotation
+uniform float uTime;
+uniform float uGlyphSize;
+uniform float uSpacing;
+uniform float uCycleRate;
+uniform vec2  uGrid;         // atlas cols, rows
+uniform float uGlyphCount;
+uniform float uFogFar;
+
+out vec2  vUV;
+out float vBright;
+out float vHead;
+out float vFog;
+
+// A sin-based hash loses all precision once its argument grows large, and
+// GPU sin has no accurate range reduction — after an hour of runtime it
+// collapses onto a handful of outputs. Integer bit mixing is exact forever.
+uint uhash(uint x){
+  x ^= x >> 16; x *= 0x7feb352du;
+  x ^= x >> 15; x *= 0x846ca68bu;
+  x ^= x >> 16;
+  return x;
+}
+float h2(uint a, uint b){
+  return float(uhash(a * 0x9e3779b9u ^ uhash(b))) * (1.0 / 4294967296.0);
+}
+float h3(uint a, uint b, uint c){
+  return float(uhash(a * 0x9e3779b9u ^ uhash(b * 0x85ebca6bu ^ uhash(c))))
+         * (1.0 / 4294967296.0);
+}
+
+void main(){
+  int  sid  = int(aInst.x);
+  float slot = aInst.y;
+
+  vec4 s0 = texelFetch(uStream, ivec2(sid, 0), 0); // xyz = head position, w = per-stream seed
+  vec4 s1 = texelFetch(uStream, ivec2(sid, 1), 0); // x = length, y = intensity, z = cycle bias
+
+  float len = s1.x;
+  if(slot >= len){                 // slot unused this frame — clip it away
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    vUV = vec2(0.0); vBright = 0.0; vHead = 0.0; vFog = 0.0;
+    return;
+  }
+
+  uint seedU = uint(s0.w);      // stored as an exact integer
+  uint slotU = uint(slot);
+  vec3 wpos = vec3(s0.x, s0.y + slot * uSpacing, s0.z);
+
+  vec4 vp = uView * vec4(wpos, 1.0);
+  float depth = -vp.z;
+
+  // Billboard: expand in view space so glyphs always face the camera.
+  vp.xy += aCorner * uGlyphSize;
+  gl_Position = uProj * vp;
+
+  // --- brightness along the trail -------------------------------
+  float f = slot / max(len - 1.0, 1.0);         // 0 at the head, 1 at the tail
+  // Hot leading glyph, quick shoulder, then a long dim tail — the classic curve.
+  float b = pow(1.0 - f, 1.25) * 0.92 + (1.0 - smoothstep(0.0, 0.28, f)) * 0.38;
+  vHead = 1.0 - smoothstep(0.0, 1.8, slot);     // leading glyph(s) highlighted
+
+  // per-glyph flicker
+  float fl = h3(seedU, slotU, uint(floor(uTime * 3.0)));
+  b *= 0.82 + 0.18 * fl;
+  b *= s1.y;
+  vBright = b;
+
+  // --- fog + near fade ------------------------------------------
+  float fog = 1.0 - smoothstep(uFogFar * 0.30, uFogFar, depth);
+  // Fade streams out well before they reach the lens, so nothing balloons
+  // to fill the screen as it passes.
+  fog *= smoothstep(7.0, 21.0, depth);
+  vFog = fog;
+
+  // --- which glyph, cycling over time ---------------------------
+  float rate = max(uCycleRate * (0.35 + 0.65 * h2(seedU, slotU)) + s1.z, 0.0);
+  float step = floor(uTime * rate + h2(seedU + 977u, slotU) * 10.0);
+  float gi   = floor(h3(seedU + 31u, slotU, uint(step)) * uGlyphCount);
+  gi = min(gi, uGlyphCount - 1.0);
+
+  float col = mod(gi, uGrid.x);
+  float row = floor(gi / uGrid.x);
+  vec2 cell = 1.0 / uGrid;
+  // Canvas row 0 is the top of the texture, so +Y on screen maps to -V.
+  vUV = vec2((col + (aCorner.x + 0.5)) * cell.x,
+             (row + (0.5 - aCorner.y)) * cell.y);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+
+in vec2  vUV;
+in float vBright;
+in float vHead;
+in float vFog;
+
+uniform sampler2D uAtlas;
+uniform vec3 uCode;
+uniform vec3 uHighlight;
+uniform float uExposure;
+
+out vec4 outColor;
+
+void main(){
+  float mask = texture(uAtlas, vUV).a;
+  if(mask < 0.004) discard;
+
+  vec3 c = mix(uCode, uHighlight, vHead);
+  // The head glyph burns a little hotter, as in the original.
+  float gain = vBright * (1.0 + vHead * 1.5) * vFog * uExposure;
+  outColor = vec4(c * mask * gain, 1.0);
+}`;
+
+const P = prog(VS, FS);
+const PU = uniforms(P, ['uStream','uProj','uView','uTime','uGlyphSize','uSpacing',
+  'uCycleRate','uGrid','uGlyphCount','uFogFar','uAtlas','uCode','uHighlight','uExposure']);
+const A_CORNER = gl.getAttribLocation(P, 'aCorner');
+const A_INST   = gl.getAttribLocation(P, 'aInst');
+
+/* ================================================================== *
+ *  POST-PROCESSING (bright pass, separable blur, composite)
+ * ================================================================== */
+const VS_QUAD = `#version 300 es
+precision highp float;
+out vec2 vT;
+void main(){
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  vT = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const FS_BRIGHT = `#version 300 es
+precision highp float;
+in vec2 vT; out vec4 o;
+uniform sampler2D uSrc;
+uniform float uThresh;
+void main(){
+  vec3 c = texture(uSrc, vT).rgb;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float k = max(l - uThresh, 0.0) / max(l, 1e-4);
+  o = vec4(c * k, 1.0);
+}`;
+
+const FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vT; out vec4 o;
+uniform sampler2D uSrc;
+uniform vec2 uDir;          // texel-sized step along one axis
+void main(){
+  // 9-tap gaussian, linear-sampling weights
+  vec3 c = texture(uSrc, vT).rgb * 0.227027;
+  c += (texture(uSrc, vT + uDir * 1.3846).rgb + texture(uSrc, vT - uDir * 1.3846).rgb) * 0.316216;
+  c += (texture(uSrc, vT + uDir * 3.2308).rgb + texture(uSrc, vT - uDir * 3.2308).rgb) * 0.070270;
+  o = vec4(c, 1.0);
+}`;
+
+const FS_COMP = `#version 300 es
+precision highp float;
+in vec2 vT; out vec4 o;
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform float uAmount;
+uniform vec3  uBg;
+void main(){
+  vec3 s = texture(uScene, vT).rgb;
+  vec3 b = texture(uBloom, vT).rgb;
+  vec3 c = s + b * uAmount;
+  c = c / (1.0 + c * 0.32);            // gentle filmic rolloff
+  o = vec4(uBg + c, 1.0);
+}`;
+
+const PB = prog(VS_QUAD, FS_BRIGHT); const PBU = uniforms(PB, ['uSrc','uThresh']);
+const PL = prog(VS_QUAD, FS_BLUR);   const PLU = uniforms(PL, ['uSrc','uDir']);
+const PC = prog(VS_QUAD, FS_COMP);   const PCU = uniforms(PC, ['uScene','uBloom','uAmount','uBg']);
+
+const quadVAO = gl.createVertexArray();   // attribute-less, uses gl_VertexID
+
+/* ================================================================== *
+ *  GEOMETRY / INSTANCE BUFFERS
+ * ================================================================== */
+const cornerBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -0.5,-0.5,  0.5,-0.5,  -0.5, 0.5,
+  -0.5, 0.5,  0.5,-0.5,   0.5, 0.5
+]), gl.STATIC_DRAW);
+
+const instBuf = gl.createBuffer();
+const glyphVAO = gl.createVertexArray();
+gl.bindVertexArray(glyphVAO);
+gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuf);
+gl.enableVertexAttribArray(A_CORNER);
+gl.vertexAttribPointer(A_CORNER, 2, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+gl.enableVertexAttribArray(A_INST);
+gl.vertexAttribPointer(A_INST, 2, gl.FLOAT, false, 0, 0);
+gl.vertexAttribDivisor(A_INST, 1);
+gl.bindVertexArray(null);
+
+/* ================================================================== *
+ *  STREAM SIMULATION
+ * ================================================================== */
+const Z_NEAR_RECYCLE = -6.0;
+let   Z_FAR          = -160.0;
+const MARGIN = 1.08;
+
+// Streams are seeded in a frustum-shaped volume rather than a box: at every
+// depth they fill exactly what the camera can see, so almost no glyph is
+// wasted off-screen and apparent density stays even from front to back.
+//
+// Rolling the field swings its wide horizontal extent into the vertical axis:
+// a 16:9 screen rolled 64 degrees needs 2.04x the vertical reach it needs
+// upright, and an ultrawide needs 2.59x. Sizing the spawn region to the screen
+// rectangle therefore leaves black bands at top and bottom the moment the code
+// tilts. The circumscribed radius covers every possible roll angle.
+let halfW = 60, halfH = 40;
+function extentAt(z){
+  const th = Math.tan(S.fov * Math.PI / 360) * Math.abs(z);
+  const A = th * (W / H), B = th;
+  if(S.rotations || S.bulletTime){
+    const R = Math.hypot(A, B) * MARGIN;
+    return [R, R];
+  }
+  return [A * 1.15, B * 1.15];
+}
+
+let streams = [];
+let streamTex = gl.createTexture();
+let streamData = null;
+let instanceCount = 0;
+let maxTrail = 0;
+
+function rand(a,b){ return a + Math.random()*(b-a); }
+
+function makeStream(atFar){
+  const z = atFar ? rand(Z_FAR, Z_FAR*0.55) : rand(Z_FAR, Z_NEAR_RECYCLE);
+  const [ew, eh] = extentAt(z);
+  return {
+    x : rand(-ew, ew),
+    y : rand(-eh, eh),
+    z : z,
+    seed : Math.floor(Math.random()*1048576),
+    len : Math.max(4, Math.round(S.trail * rand(0.45, 1.0))),
+    speed : rand(0.55, 1.55),
+    intensity : rand(0.55, 1.0),
+    cycleBias : rand(-0.8, 2.2),
+    swayAmp : rand(0.0, 5.0),
+    swayFreq : rand(0.08, 0.42),
+    swayPhase : rand(0, Math.PI*2)
+  };
+}
+
+function rebuildStreams(){
+  const n = Math.round(S.density);
+  maxTrail = Math.max(8, Math.round(S.trail));
+
+  // grow / shrink in place so changing density doesn't restart the effect
+  while(streams.length < n) streams.push(makeStream(false));
+  if(streams.length > n) streams.length = n;
+  for(const s of streams) s.len = Math.min(s.len, maxTrail);
+
+  streamData = new Float32Array(n * 2 * 4);
+
+  gl.bindTexture(gl.TEXTURE_2D, streamTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, n, 2, 0, gl.RGBA, gl.FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const inst = new Float32Array(n * maxTrail * 2);
+  let k = 0;
+  for(let i=0;i<n;i++) for(let j=0;j<maxTrail;j++){ inst[k++] = i; inst[k++] = j; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, inst, gl.STATIC_DRAW);
+  instanceCount = n * maxTrail;
+}
+
+/* ---------------- camera / world rotation ------------------------ */
+let rotQ = [0,0,0,1], rotTarget = [0,0,0,1], rotT = 1, rotDur = 1, rotToUpright = false;
+let debugRoll = null;   // test hook: pin the field at a known roll angle
+let fwdVel = 0, fwdTarget = 0, fwdTimer = 0;
+
+/* ---------------- bullet time ------------------------------------ *
+ * Time nearly stops for the code while the camera keeps moving — and
+ * arcs, hard. The contrast between the two clocks is the whole effect,
+ * so the simulation runs on a dilated dt while the camera runs on real
+ * dt and gets an extra yaw/roll sweep on top of the usual tumble.
+ * ------------------------------------------------------------------ */
+const BT_IDLE = { scale: 1, yaw: 0, roll: 0, dolly: 0, gain: 1 };
+let btActive = false, btTimer = rand(18, 35), btT = 0, btDur = 5.5;
+let btYawAmt = 0, btRollAmt = 0, lastBt = BT_IDLE;
+
+function clamp01(x){ return x < 0 ? 0 : (x > 1 ? 1 : x); }
+function smoothstep01(x){ x = clamp01(x); return x * x * (3 - 2 * x); }
+function smootherstep01(x){ x = clamp01(x); return x * x * x * (x * (x * 6 - 15) + 10); }
+
+// Fast drop into the freeze, long hold, slower release back to speed.
+function dilationEnvelope(x){
+  const inT = 0.09, outT = 0.30;
+  if(x < inT)       return smoothstep01(x / inT);
+  if(x > 1 - outT)  return smoothstep01((1 - x) / outT);
+  return 1;
+}
+
+function updateBulletTime(dt){
+  if(!S.bulletTime){ btActive = false; return BT_IDLE; }
+
+  if(!btActive){
+    btTimer -= dt;
+    if(btTimer > 0) return BT_IDLE;
+    btActive = true;
+    btT = 0;
+    btDur = rand(4.5, 7.0);
+    btYawAmt  = (Math.random() < 0.5 ? -1 : 1) * rand(1.0, 2.2);  // radians of orbit
+    btRollAmt = rand(-0.55, 0.55);
+    return BT_IDLE;
+  }
+
+  btT += dt / btDur;
+  if(btT >= 1){
+    btActive = false;
+    btTimer = Math.max(12, S.bulletFreq * rand(0.6, 1.4));
+    return BT_IDLE;
+  }
+
+  const env   = dilationEnvelope(btT);
+  const sweep = smootherstep01(btT);
+  return {
+    scale: 1 + (0.045 - 1) * env,          // code slows to a near standstill
+    yaw:   btYawAmt * sweep,
+    roll:  btRollAmt * sweep,
+    dolly: Math.sin(Math.PI * btT) * 16,   // push in and ease back out
+    gain:  1 + 0.18 * env                  // slight bloom lift through the freeze
+  };
+}
+
+function randomQuat(amount){
+  // Mostly roll, with a little pitch/yaw — the Reloaded-trailer tumble.
+  const roll  = rand(-Math.PI, Math.PI) * amount;
+  const pitch = rand(-0.22, 0.22) * amount;
+  const yaw   = rand(-0.22, 0.22) * amount;
+  const cr=Math.cos(roll/2), sr=Math.sin(roll/2);
+  const cp=Math.cos(pitch/2), sp=Math.sin(pitch/2);
+  const cy=Math.cos(yaw/2),  sy=Math.sin(yaw/2);
+  return [
+    sp*cy*cr - cp*sy*sr,
+    cp*sy*cr + sp*cy*sr,
+    cp*cy*sr - sp*sy*cr,
+    cp*cy*cr + sp*sy*sr
+  ];
+}
+function slerp(a,b,t){
+  let d = a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+  let bb = b.slice();
+  if(d < 0){ d = -d; bb = [-b[0],-b[1],-b[2],-b[3]]; }
+  if(d > 0.9995){
+    const r = [a[0]+(bb[0]-a[0])*t, a[1]+(bb[1]-a[1])*t, a[2]+(bb[2]-a[2])*t, a[3]+(bb[3]-a[3])*t];
+    const l = Math.hypot(r[0],r[1],r[2],r[3]) || 1;
+    return [r[0]/l, r[1]/l, r[2]/l, r[3]/l];
+  }
+  const th = Math.acos(d), st = Math.sin(th);
+  const wa = Math.sin((1-t)*th)/st, wb = Math.sin(t*th)/st;
+  return [a[0]*wa+bb[0]*wb, a[1]*wa+bb[1]*wb, a[2]*wa+bb[2]*wb, a[3]*wa+bb[3]*wb];
+}
+function quatMul(a, b){
+  return [
+    a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
+    a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+    a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
+    a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]
+  ];
+}
+function quatToMat(q, m){
+  const [x,y,z,w] = q;
+  m[0]=1-2*(y*y+z*z); m[1]=2*(x*y+z*w);   m[2]=2*(x*z-y*w);   m[3]=0;
+  m[4]=2*(x*y-z*w);   m[5]=1-2*(x*x+z*z); m[6]=2*(y*z+x*w);   m[7]=0;
+  m[8]=2*(x*z+y*w);   m[9]=2*(y*z-x*w);   m[10]=1-2*(x*x+y*y);m[11]=0;
+  m[12]=0; m[13]=0; m[14]=0; m[15]=1;
+  return m;
+}
+
+const viewM = new Float32Array(16);
+const projM = new Float32Array(16);
+
+function perspective(out, fovyDeg, aspect, near, far){
+  const f = 1 / Math.tan(fovyDeg * Math.PI / 360);
+  out.fill(0);
+  out[0]  = f / aspect;
+  out[5]  = f;
+  out[10] = (far + near) / (near - far);
+  out[11] = -1;
+  out[14] = (2 * far * near) / (near - far);
+  return out;
+}
+
+/* ================================================================== *
+ *  FRAMEBUFFERS
+ * ================================================================== */
+let W = 1, H = 1, DPR = 1;
+let sceneFBO=null, sceneTex=null, bloomFBO=[null,null], bloomTex=[null,null], BW=1, BH=1;
+
+function mkTarget(w, h){
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return [f, t];
+}
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(cv.clientWidth  * DPR));
+  const h = Math.max(1, Math.round(cv.clientHeight * DPR));
+  if(w === W && h === H) return;
+  W = w; H = h;
+  cv.width = W; cv.height = H;
+
+  if(sceneFBO){ gl.deleteFramebuffer(sceneFBO); gl.deleteTexture(sceneTex); }
+  for(let i=0;i<2;i++) if(bloomFBO[i]){ gl.deleteFramebuffer(bloomFBO[i]); gl.deleteTexture(bloomTex[i]); }
+  ;[sceneFBO, sceneTex] = mkTarget(W, H);
+  BW = Math.max(1, W >> 1); BH = Math.max(1, H >> 1);
+  [bloomFBO[0], bloomTex[0]] = mkTarget(BW, BH);
+  [bloomFBO[1], bloomTex[1]] = mkTarget(BW, BH);
+}
+window.addEventListener('resize', resize);
+
+/* ================================================================== *
+ *  FRAME LOOP
+ * ================================================================== */
+function hexToRGB(h){
+  const n = parseInt(h.slice(1), 16);
+  return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+}
+
+let last = performance.now(), t = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0;
+
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000;
+  last = now;
+  if(dt > 0.1) dt = 0.1;          // don't lurch after a tab stall
+
+  // Two clocks: the code runs on dilated time, the camera on real time.
+  const bt = updateBulletTime(dt);
+  lastBt = bt;
+  const simDt = dt * bt.scale;
+  t += simDt;
+
+  fpsAcc += dt; fpsN++;
+  if(fpsAcc > 0.5){
+    fpsShown = Math.round(fpsN / fpsAcc);
+    fpsAcc = 0; fpsN = 0;
+    statEl.textContent = fpsShown + ' fps · ' + instanceCount.toLocaleString() + ' glyphs';
+  }
+
+  resize();
+
+  /* ---- world rotation ---- */
+  if(S.rotations){
+    rotT += dt / rotDur;
+    if(rotT >= 1){
+      rotQ = rotTarget.slice();
+      // Alternate tilt / upright so the code keeps passing back through
+      // level, the way the Reloaded trailer tumbles rather than just leaning.
+      rotToUpright = !rotToUpright;
+      rotTarget = rotToUpright ? [0,0,0,1] : randomQuat(S.rotAmount);
+      rotDur = rotToUpright ? rand(7, 13) : rand(8, 16);
+      rotT = 0;
+    }
+  }
+  const smooth = S.rotations ? (rotT*rotT*(3-2*rotT)) : 0;
+  let q = S.rotations ? slerp(rotQ, rotTarget, smooth) : [0,0,0,1];
+
+  if(debugRoll !== null) q = [0, 0, Math.sin(debugRoll/2), Math.cos(debugRoll/2)];
+
+  // Bullet-time orbit rides on top of the slow tumble.
+  if(bt.yaw !== 0 || bt.roll !== 0){
+    const cy = Math.cos(bt.yaw * 0.5),  sy = Math.sin(bt.yaw * 0.5);
+    const cr = Math.cos(bt.roll * 0.5), sr = Math.sin(bt.roll * 0.5);
+    q = quatMul(quatMul([0, sy, 0, cy], [0, 0, sr, cr]), q);
+  }
+
+  /* ---- forward / back travel ---- */
+  if(S.moveFwd){
+    if(S.randomFwd){
+      fwdTimer -= dt;
+      if(fwdTimer <= 0){
+        fwdTarget = rand(-1, 1) * Math.abs(S.fwdSpeed || 12);
+        fwdTimer = rand(4, 11);
+      }
+    } else {
+      fwdTarget = S.fwdSpeed;
+    }
+  } else fwdTarget = 0;
+  fwdVel += (fwdTarget - fwdVel) * Math.min(1, dt * 0.7);
+
+  /* ---- advance streams ---- */
+  const n = streams.length;
+  const spacing = S.glyphSize * 1.06;
+
+  // Re-seed a stream at a given depth, filling that depth's frustum slice.
+  // Always re-randomising x/y here is what keeps density even: a stream that
+  // wraps from the near plane to the far plane must be spread across the far
+  // plane's much wider slice, not left clustered at screen centre.
+  function reseedAt(s, z){
+    const [ew, eh] = extentAt(z);
+    s.z = z;
+    s.x = rand(-ew, ew);
+    s.y = rand(-eh, eh);
+    s.len = Math.max(4, Math.round(maxTrail * rand(0.45, 1.0)));
+    s.seed = Math.floor(Math.random() * 1048576);
+  }
+
+  for(let i=0;i<n;i++){
+    const s = streams[i];
+    s.y -= S.fallSpeed * s.speed * simDt;   // code obeys the dilated clock
+    s.z += (fwdVel + bt.dolly) * dt;        // camera does not
+
+    const ext = extentAt(s.z);
+    halfW = ext[0]; halfH = ext[1];
+
+    if(s.z > Z_NEAR_RECYCLE){
+      reseedAt(s, Z_FAR + rand(0, 25));            // swept past the lens
+    } else if(s.z < Z_FAR){
+      reseedAt(s, Z_NEAR_RECYCLE - rand(0, 25));   // receded past the far plane
+    } else if(Math.abs(s.x) > halfW * 1.6 || s.y > halfH * 2.2){
+      // Drifted out of the frustum sideways as it approached — send it back
+      // to whichever end the camera is travelling away from.
+      reseedAt(s, fwdVel >= 0 ? Z_FAR + rand(0, 30) : Z_NEAR_RECYCLE - rand(0, 30));
+    } else if(s.y < -halfH - s.len * spacing){
+      s.y = halfH * rand(1.02, 1.22);              // fell off the bottom
+      s.x = rand(-halfW, halfW);
+      s.len = Math.max(4, Math.round(maxTrail * rand(0.45, 1.0)));
+      s.seed = Math.floor(Math.random() * 1048576);
+    }
+
+    const sx = S.sway ? Math.sin(t * s.swayFreq * 2.0 + s.swayPhase) * s.swayAmp : 0;
+
+    const o = i*4;
+    streamData[o    ] = s.x + sx;
+    streamData[o + 1] = s.y;
+    streamData[o + 2] = s.z;
+    streamData[o + 3] = s.seed;
+    const o2 = n*4 + i*4;
+    streamData[o2    ] = Math.min(s.len, maxTrail);
+    streamData[o2 + 1] = s.intensity;
+    streamData[o2 + 2] = s.cycleBias;
+    streamData[o2 + 3] = 0;
+  }
+
+  gl.bindTexture(gl.TEXTURE_2D, streamTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, 2, gl.RGBA, gl.FLOAT, streamData);
+
+  /* ---- matrices ---- */
+  quatToMat(q, viewM);              // rotation only; camera sits at the origin
+  perspective(projM, S.fov, W / H, 0.5, 400);
+
+  /* ---- pass 1: glyphs into the scene buffer ---- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO);
+  gl.viewport(0, 0, W, H);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);     // additive: no depth sorting needed
+
+  gl.useProgram(P);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);  gl.uniform1i(PU.uAtlas, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, streamTex); gl.uniform1i(PU.uStream, 1);
+  gl.uniformMatrix4fv(PU.uProj, false, projM);
+  gl.uniformMatrix4fv(PU.uView, false, viewM);
+  // The shader clock is wrapped: uTime only drives glyph cycling, and keeping
+  // it small keeps `step` inside the range where integers are exact. Sway uses
+  // the unwrapped `t` on the CPU, where doubles make precision a non-issue.
+  gl.uniform1f(PU.uTime, t % 4096);
+  gl.uniform1f(PU.uGlyphSize, S.glyphSize);
+  gl.uniform1f(PU.uSpacing, spacing);
+  gl.uniform1f(PU.uCycleRate, S.cycleRate);
+  gl.uniform2f(PU.uGrid, ATLAS_COLS, ATLAS_ROWS);
+  gl.uniform1f(PU.uGlyphCount, GLYPHS.length);
+  gl.uniform1f(PU.uFogFar, S.fogDist);
+  gl.uniform3fv(PU.uCode, hexToRGB(S.codeColor));
+  gl.uniform3fv(PU.uHighlight, hexToRGB(S.headColor));
+  gl.uniform1f(PU.uExposure, S.exposure * bt.gain);
+
+  gl.bindVertexArray(glyphVAO);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instanceCount);
+  gl.bindVertexArray(null);
+
+  gl.disable(gl.BLEND);
+
+  /* ---- pass 2: bloom ---- */
+  gl.bindVertexArray(quadVAO);
+  if(S.bloom > 0.001){
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO[0]);
+    gl.viewport(0, 0, BW, BH);
+    gl.useProgram(PB);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+    gl.uniform1i(PBU.uSrc, 0);
+    gl.uniform1f(PBU.uThresh, 0.30);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.useProgram(PL);
+    gl.uniform1i(PLU.uSrc, 0);
+    for(let pass=0; pass<2; pass++){
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO[1]);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bloomTex[0]);
+      gl.uniform2f(PLU.uDir, 1/BW, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO[0]);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bloomTex[1]);
+      gl.uniform2f(PLU.uDir, 0, 1/BH);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+  } else {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFBO[0]);
+    gl.viewport(0, 0, BW, BH);
+    gl.clearColor(0,0,0,1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+
+  /* ---- pass 3: composite to screen ---- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(PC);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneTex);    gl.uniform1i(PCU.uScene, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloomTex[0]); gl.uniform1i(PCU.uBloom, 1);
+  gl.uniform1f(PCU.uAmount, S.bloom);
+  gl.uniform3fv(PCU.uBg, hexToRGB(S.bgColor));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindVertexArray(null);
+}
+
+/* ================================================================== *
+ *  UI
+ * ================================================================== */
+const ui = document.getElementById('ui');
+const tab = document.getElementById('tab');
+const hint = document.getElementById('hint');
+const statEl = document.getElementById('stat');
+
+const SLIDERS = [
+  ['glyph','glyphSize','v_glyph', v=>v.toFixed(2)],
+  ['dens','density','v_dens',     v=>Math.round(v)],
+  ['trail','trail','v_trail',     v=>Math.round(v)],
+  ['fall','fallSpeed','v_fall',   v=>v.toFixed(1)],
+  ['cyc','cycleRate','v_cyc',     v=>v.toFixed(2)],
+  ['rota','rotAmount','v_rota',   v=>v.toFixed(2)],
+  ['fwds','fwdSpeed','v_fwds',    v=>v.toFixed(1)],
+  ['fov','fov','v_fov',           v=>Math.round(v)+'°'],
+  ['btf','bulletFreq','v_btf',    v=>Math.round(v)+'s'],
+  ['fog','fogDist','v_fog',       v=>Math.round(v)],
+  ['bloom','bloom','v_bloom',     v=>v.toFixed(2)],
+  ['exp','exposure','v_exp',      v=>v.toFixed(2)]
+];
+const CHECKS = [['rot','rotations'],['sway','sway'],['fwd','moveFwd'],['rnd','randomFwd'],
+                ['bt','bulletTime']];
+const COLORS = [['ccode','codeColor'],['chead','headColor'],['cbg','bgColor']];
+
+function syncUI(){
+  for(const [id,key,vid,fmt] of SLIDERS){
+    document.getElementById(id).value = S[key];
+    document.getElementById(vid).textContent = fmt(S[key]);
+  }
+  for(const [id,key] of CHECKS) document.getElementById(id).checked = !!S[key];
+  for(const [id,key] of COLORS) document.getElementById(id).value = S[key];
+}
+
+for(const [id,key,vid,fmt] of SLIDERS){
+  document.getElementById(id).addEventListener('input', e => {
+    S[key] = parseFloat(e.target.value);
+    document.getElementById(vid).textContent = fmt(S[key]);
+    if(key === 'density' || key === 'trail') rebuildStreams();
+  });
+}
+for(const [id,key] of CHECKS)
+  document.getElementById(id).addEventListener('change', e => { S[key] = e.target.checked; });
+for(const [id,key] of COLORS)
+  document.getElementById(id).addEventListener('input', e => { S[key] = e.target.value; });
+
+document.getElementById('reset').addEventListener('click', () => {
+  S = Object.assign({}, DEFAULTS);
+  syncUI();
+  rebuildStreams();
+});
+
+function toggleUI(force){
+  const open = force !== undefined ? force : !ui.classList.contains('open');
+  ui.classList.toggle('open', open);
+}
+tab.addEventListener('click', e => { e.stopPropagation(); toggleUI(); });
+
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if(k === 's'){ toggleUI(); }
+  else if(k === 'f'){ toggleFullscreen(); }
+  else if(k === 'h'){ toggleUI(false); tab.classList.add('hide'); }
+  else if(k === 'escape'){ toggleUI(false); }
+});
+
+function toggleFullscreen(){
+  if(!document.fullscreenElement){
+    (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)
+      .call(document.documentElement).catch(()=>{});
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document).catch(()=>{});
+  }
+}
+cv.addEventListener('click', toggleFullscreen);
+
+/* auto-hide the chrome while the user is idle */
+let idle;
+function wake(){
+  clearTimeout(idle);
+  tab.classList.remove('hide');
+  idle = setTimeout(() => {
+    if(!ui.classList.contains('open')) tab.classList.add('hide');
+  }, 2600);
+}
+window.addEventListener('mousemove', wake);
+window.addEventListener('mousedown', wake);
+wake();
+setTimeout(() => hint.classList.add('hide'), 5200);
+
+/* ================================================================== *
+ *  GO
+ * ================================================================== */
+syncUI();
+resize();
+rebuildStreams();
+requestAnimationFrame(frame);
+
+// Expose a tiny hook so a headless harness can drive the clock deterministically.
+window.__matrix = {
+  get settings(){ return S; },
+  rebuild: rebuildStreams,
+  bulletTime(){ btTimer = 0; },         // fire one immediately
+  forceRoll(r){ debugRoll = r; },       // test hook
+  get simClock(){ return t; },          // dilated time, for verifying the freeze
+  get state(){ return { active: btActive, phase: btT, scale: lastBt.scale }; }
+};
+
+})();
+</script>
+</body>
+</html>
