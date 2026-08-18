@@ -39,6 +39,12 @@ NeXT-era `objects.nib` format, and the glyphs were baked into a proprietary
   (`rgba16Float`) scene buffer, a separable-gaussian bloom pass on the leading
   glyphs, smooth depth fog, and a filmic rolloff.
 - **Configuration sheet built in code**, no nib to rot.
+- **Self-tuning render quality.** Frame time is tracked with a slow moving
+  average; if it runs long for a sustained stretch (thermal throttling, an
+  older Mac driving a 5K/6K panel, several displays at once) stream density
+  eases down and bloom's two-pass blur is the first thing dropped, then both
+  ease back up as headroom returns. It never exceeds the density you asked
+  for in Options — this only ever gives up part of it under pressure.
 
 The camera behaviour follows the original's options: 3D code rotations (tumbling
 back through level rather than just leaning, the way the *Reloaded* trailer does),
@@ -92,6 +98,33 @@ Open **System Settings → Screen Saver** and pick **3D Matrix Code**.
 
 ---
 
+## Live wallpaper
+
+The same renderer, settings, and Options sheet also ship as a standalone
+menu-bar app that runs the field continuously on the desktop — behind icons,
+in front of the desktop picture — instead of only behind the lock screen.
+
+```sh
+./build_wallpaper.sh install
+```
+
+Builds `3D Matrix Wallpaper.app`, installs it to `/Applications`, and
+launches it. It's a background/accessory app (no Dock icon); click its menu
+bar icon for:
+
+- **Options…** — the same configure sheet as the screen saver
+- **Pause / Resume**
+- **Launch at Login** (macOS 13+, via `SMAppService`)
+- **Quit**
+
+One window is created per connected display, and the set is rebuilt
+automatically when displays are connected, disconnected, or rearranged.
+Rendering pauses during system sleep and resumes on wake. Because it shares
+`Settings.swift`'s `ScreenSaverDefaults` store with the screen saver, the two
+stay in sync — changing Options in either one changes both.
+
+---
+
 ## Settings
 
 Reached through the **Options…** button next to the screen saver in System Settings.
@@ -126,16 +159,27 @@ Settings are stored per-module via `ScreenSaverDefaults` under
 
 ```
 Sources/
-  Shaders.metal          instanced billboards, bright/blur/composite post chain
-  MatrixRenderer.swift    simulation + all Metal setup and draw
-  GlyphAtlas.swift        builds the glyph texture from a system font
-  MatrixSaverView.swift   ScreenSaverView subclass (NSPrincipalClass)
-  ConfigureSheet.swift    Options sheet, built programmatically
-  Settings.swift          ScreenSaverDefaults-backed settings
+  Shaders.metal            instanced billboards, bright/blur/composite post chain
+  MatrixRenderer.swift     simulation + all Metal setup/draw + quality scaling
+  GlyphAtlas.swift         builds the glyph texture from a system font
+  MatrixSaverView.swift    ScreenSaverView subclass (NSPrincipalClass)
+  ConfigureSheet.swift     Options sheet, built programmatically — shared
+  Settings.swift           ScreenSaverDefaults-backed settings — shared
+  Wallpaper/
+    MatrixWallpaperView.swift   plain NSView host for MatrixRenderer
+    WallpaperWindow.swift       one borderless desktop-level window per screen
+    AppDelegate.swift           menu bar item, window lifecycle, sleep/wake
+    main.swift                  NSApplication bootstrap
 Resources/
-  Info.plist
-build.sh
+  Info.plist                screen saver bundle
+  Wallpaper-Info.plist      live wallpaper app bundle
+build.sh                  → 3D Matrix Code.saver
+build_wallpaper.sh        → 3D Matrix Wallpaper.app
 ```
+
+`MatrixRenderer`, `Settings`, and `ConfigureSheet` are shared unmodified
+between the two targets; only the host (a `ScreenSaverView` vs. a plain
+`NSWindow`/`NSView`) differs.
 
 ## Credit
 

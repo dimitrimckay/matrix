@@ -205,6 +205,16 @@ final class MatrixRenderer {
     private var time: Double = 0
     private var lastStamp: CFTimeInterval = 0
 
+    // Self-tuning render budget. 1.0 = the user's full requested density;
+    // eased down when sustained frame time runs long (thermal throttling,
+    // a low-power Mac driving a 5K/6K display, several displays at once in
+    // the live-wallpaper app) and eased back up as headroom returns. Never
+    // exceeds what the user asked for in Settings.
+    private var qualityScale: Float = 1.0
+    private var qualityEMA: Float = 0
+    private var qualityHoldTimer: Float = 0
+    private let qualityTargetFrame: Float = 1.0 / 60.0
+
     private var width: Float = 1920
     private var height: Float = 1080
 
@@ -256,7 +266,10 @@ final class MatrixRenderer {
     ///     developer tools at all. It costs a few hundred milliseconds once,
     ///     which nobody notices on a screen saver.
     private func makeLibrary() -> MTLLibrary? {
-        let bundle = Bundle(for: MatrixSaverView.self)
+        // Bundle(for:) resolves to wherever THIS class's own code lives, so
+        // this works unmodified whether MatrixRenderer is loaded inside the
+        // .saver bundle or linked directly into the live-wallpaper app.
+        let bundle = Bundle(for: MatrixRenderer.self)
 
         if bundle.url(forResource: "default", withExtension: "metallib") != nil,
            let lib = try? device.makeDefaultLibrary(bundle: bundle) {
@@ -328,7 +341,32 @@ final class MatrixRenderer {
         // The System Settings preview is a thumbnail — a full field there is
         // wasted work and looks like mush.
         let base = Int(settings.density.rounded())
-        return isPreview ? max(120, base / 4) : min(base, maxStreams)
+        if isPreview { return max(120, base / 4) }
+        return min(Int(Float(base) * qualityScale), maxStreams)
+    }
+
+    /// Called once a frame with the just-measured frame time. Runs a slow
+    /// exponential average rather than reacting to single-frame spikes (a
+    /// dropped frame from window-server churn shouldn't itself trigger a
+    /// density cut), then re-evaluates the quality tier on a ~1.5s hold so
+    /// a change has time to actually move the average before the next one.
+    private func updateQualityScale(dt: Float) {
+        guard !isPreview else { return }
+        qualityEMA = qualityEMA == 0 ? dt : qualityEMA * 0.92 + dt * 0.08
+        qualityHoldTimer += dt
+        guard qualityHoldTimer > 1.5 else { return }
+        qualityHoldTimer = 0
+
+        let over = qualityEMA / qualityTargetFrame
+        var newScale = qualityScale
+        if over > 1.30 {
+            newScale = max(0.30, qualityScale - 0.15)
+        } else if over < 0.85 {
+            newScale = min(1.0, qualityScale + 0.08)
+        }
+        guard newScale != qualityScale else { return }
+        qualityScale = newScale
+        rebuildStreams()
     }
 
     /// Rolling the field swings its wide horizontal extent into the vertical
@@ -527,6 +565,7 @@ final class MatrixRenderer {
         lastStamp = now
         if dt > 0.1 { dt = 0.1 }          // don't lurch after a stall
         if dt <= 0  { dt = 1.0 / 60.0 }
+        updateQualityScale(dt: dt)
         advance(dt: dt)
 
         inFlight.wait()
@@ -606,7 +645,10 @@ final class MatrixRenderer {
         }
 
         // --- pass 2: bloom ---
-        let wantBloom = settings.bloom > 0.001 && !isPreview
+        // Bloom's two-pass separable blur is the single most expensive part
+        // of the frame relative to what it buys visually, so it's the first
+        // thing the quality scaler gives up, below the density cuts.
+        let wantBloom = settings.bloom > 0.001 && !isPreview && qualityScale > 0.45
         func post(_ pipeline: MTLRenderPipelineState, into target: MTLTexture,
                   textures: [MTLTexture], bytes: UnsafeRawPointer?, length: Int) {
             let d = MTLRenderPassDescriptor()
