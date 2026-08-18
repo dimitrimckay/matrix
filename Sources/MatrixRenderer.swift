@@ -609,9 +609,16 @@ final class MatrixRenderer {
             view: q.matrix,
             codeColor: SIMD4<Float>(code.0, code.1, code.2, 1),
             highlight: SIMD4<Float>(head.0, head.1, head.2, 1),
-            // Wrapped: the shader clock only drives glyph cycling, and keeping it
-            // small keeps `step` inside the range where integers stay exact.
-            params0: SIMD4<Float>(Float(time.truncatingRemainder(dividingBy: 4096)),
+            // Wrapped: the shader clock only drives glyph cycling, via
+            // `step = floor(time * rate + ...)` in Shaders.metal. float32 stays
+            // exact for integers up to 2^24 (~16.78M); with rate capped at
+            // cycleRate(14) + cycleBias(2.2) ≈ 16.2, that's ~12 days of runtime
+            // before `step` would lose precision. Wrap well inside that margin —
+            // every wrap re-randomizes every glyph's character and flicker at
+            // once (same shared clock, same hash), which reads as a visible
+            // full-screen "reset", so the period needs to comfortably outlast
+            // any real viewing session, not just avoid precision loss.
+            params0: SIMD4<Float>(Float(time.truncatingRemainder(dividingBy: 604_800)),
                                   Float(settings.glyphSize), spacing,
                                   Float(settings.cycleRate)),
             params1: SIMD4<Float>(Float(GlyphAtlas.columns), Float(GlyphAtlas.rows),
