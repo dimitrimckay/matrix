@@ -210,7 +210,7 @@ final class MatrixRenderer {
     // a low-power Mac driving a 5K/6K display, several displays at once in
     // the live-wallpaper app) and eased back up as headroom returns. Never
     // exceeds what the user asked for in Settings.
-    private var qualityScale: Float = 1.0
+    private(set) var qualityScale: Float = 1.0
     private var qualityEMA: Float = 0
     private var qualityHoldTimer: Float = 0
     private let qualityTargetFrame: Float = 1.0 / 60.0

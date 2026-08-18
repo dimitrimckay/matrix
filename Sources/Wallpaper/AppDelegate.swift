@@ -12,13 +12,14 @@ import AppKit
 import Metal
 import ServiceManagement
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let device = MTLCreateSystemDefaultDevice()
     private var windows: [WallpaperWindow] = []
     private var statusItem: NSStatusItem!
     private var sheetController: ConfigureSheetController?
     private var running = true
+    private var qualityItem: NSMenuItem!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -50,6 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.toolTip = "3D Matrix Wallpaper"
 
         let menu = NSMenu()
+        menu.delegate = self
+
+        qualityItem = NSMenuItem(title: "Quality: —", action: nil, keyEquivalent: "")
+        qualityItem.isEnabled = false
+        menu.addItem(qualityItem)
+        menu.addItem(.separator())
 
         let options = NSMenuItem(title: "Options…", action: #selector(openOptions), keyEquivalent: ",")
         menu.addItem(options)
@@ -68,6 +75,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         for item in menu.items { item.target = self }
         statusItem.menu = menu
+    }
+
+    // MARK: - NSMenuDelegate
+
+    /// Refreshed on open rather than on a running timer — nobody's looking
+    /// at it while the menu is closed, so there's no reason to poll for it.
+    func menuWillOpen(_ menu: NSMenu) {
+        let scales = windows.compactMap { $0.matrixView.renderer?.qualityScale }
+        guard !scales.isEmpty else {
+            qualityItem.title = "Quality: —"
+            return
+        }
+        // The worst-off display is the one actually constraining the field
+        // right now, so that's the number worth surfacing.
+        let worst = scales.min() ?? 1.0
+        let pct = Int((worst * 100).rounded())
+        qualityItem.title = scales.count > 1 ? "Quality: \(pct)% (min)" : "Quality: \(pct)%"
     }
 
     // MARK: - Windows

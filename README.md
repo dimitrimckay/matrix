@@ -1,5 +1,7 @@
 # 3D Matrix Code — rebuilt for Apple Silicon
 
+[![Build](https://github.com/dimitrimckay/matrix/actions/workflows/build.yml/badge.svg)](https://github.com/dimitrimckay/matrix/actions/workflows/build.yml)
+
 A ground-up Swift + Metal rebuild of **3D Matrix Code v1.1.1** by Robert Bennett
 (Useless Creations, 2008), so it runs on current Macs and current macOS.
 
@@ -186,3 +188,9 @@ between the two targets; only the host (a `ScreenSaverView` vs. a plain
 Original concept, design and 2008 implementation: **Robert Bennett**, Useless
 Creations. This is a re-implementation for current hardware, not a port of his
 code — the original binary is PowerPC/Intel-only and its source was never public.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Applies to this rebuild's code; it does not
+grant any rights to the original 2008 concept or artwork beyond what's
+already credited above.

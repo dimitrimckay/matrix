@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build screen saver (3D Matrix Code.saver)
+        run: ./build.sh
+
+      - name: Build live wallpaper (3D Matrix Wallpaper.app)
+        run: ./build_wallpaper.sh
+
+      - name: Verify bundles exist and are signed
+        run: |
+          test -d "build/3D Matrix Code.saver"
+          test -d "build-wallpaper/3D Matrix Wallpaper.app"
+          codesign --verify --strict "build/3D Matrix Code.saver"
+          codesign --verify --strict "build-wallpaper/3D Matrix Wallpaper.app"
